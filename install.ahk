@@ -167,9 +167,10 @@ class Installation {
                 this.WarnBox 'Copy failed`nsource: ' item.Source '`ndest: ' item.Dest
             else {
                 ; If source files were extracted from a zip, they may have a Zone.Identifier
-                ; stream identifying them as coming from the Internet. These must be deleted
+                ; stream identifying them as coming from the Internet. ZoneId must be unset
                 ; to prevent warnings when the user runs the installed files.
-                try FileDelete item.Dest ":Zone.Identifier"
+                if IniRead(item.Dest ":Zone.Identifier", "ZoneTransfer", "ZoneId", "") != ""
+                    IniDelete(item.Dest ":Zone.Identifier", "ZoneTransfer")
                 this.AddFileHash(item.Dest, this.Version)
             }
         }
