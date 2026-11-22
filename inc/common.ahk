@@ -20,5 +20,6 @@ trace(s) {
     try
         FileAppend s "`n", "*"
     catch
-        OutputDebug s "`n"
+        if IsSet(OutputDebug) ; setup.exe is built without OutputDebug.
+            OutputDebug s "`n"
 }
