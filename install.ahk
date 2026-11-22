@@ -37,6 +37,8 @@ Install_Main() {
                 inst.UserInstall := true
             case '/silent':
                 inst.Silent := true
+            case '/owner':
+                inst.DialogOptions := 'Owner' A_Args[++A_Index]
             default:
                 MsgBox 'Invalid arg "' A_Args[A_Index] '"', inst.DialogTitle, "Iconx"
                 ExitApp 1
@@ -73,7 +75,7 @@ class Installation {
     QUninstallCmd   => this.CmdStr('UX\install.ahk', '/uninstall /silent')
     
     DialogTitle     => this.ProductName " Setup"
-    DialogOptions   := 'Owner' WinExist(this.DialogTitle ' ahk_pid ' ProcessGetParent())
+    DialogOptions   := ''
     
     FileItems       := [] ; [{Source, Dest}]
     RegItems        := [] ; [{Key, ValueName, Value}]
