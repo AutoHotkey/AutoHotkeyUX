@@ -148,17 +148,14 @@ class InstallGui extends AutoHotkeyUxGui {
             cmd .= ' /user'
         else if !A_IsAdmin
             cmd := '*RunAs ' cmd
+        this['InstallButton'].Enabled := false
+        this['InstallButton'].Text := "Installing..."
         try
-            Run cmd,,, &pid
-        catch as e {
+            RunWait cmd,,, &pid
+        catch as e
             if A_LastError != 1223 ; ERROR_CANCELLED
                 MsgBox e.Message "`n`n" e.Extra,, 'IconX'
-        } else {
-            this['InstallButton'].Enabled := false
-            this['InstallButton'].Text := "Installing..."
-            ProcessWaitClose pid
-            ExitApp
-        }
+        ExitApp
     }
 }
 
