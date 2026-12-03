@@ -124,7 +124,7 @@ class Installation {
     ResolveSourceDir() {
         if !this.HasProp('SourceDir') {
             if A_IsCompiled && IsSet(UnpackFiles)
-                this.SourceDir := UnpackFiles(this.InstallDir)
+                this.SourceDir := UnpackFiles(this)
             else
                 this.SourceDir := A_ScriptDir '\..'
         }
