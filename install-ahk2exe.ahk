@@ -3,6 +3,7 @@
 
 #include install.ahk
 #include inc\GetGitHubReleaseAssetURL.ahk
+#include inc\ZipExtract.ahk
 
 #SingleInstance Force
 InstallAhk2Exe
@@ -39,15 +40,27 @@ InstallAhk2Exe() {
     Download url, 'Ahk2Exe.zip'
     
     TrayTip "Installing Ahk2Exe", "AutoHotkey"
-    DirCopy 'Ahk2Exe.zip', 'Compiler', true
-    FileDelete 'Ahk2Exe.zip'
-    
-    inst.AddCompiler(tempDir '\Compiler')
-    inst.Apply()
+    try
+        ZipExtract 'Ahk2Exe.zip', 'Compiler'
+    catch {
+        MsgBox FileExist('Ahk2Exe.zip') ? "
+        (
+        Automatic installation of Ahk2Exe requires one of the following:
+            - Windows compressed folder support enabled.
+            - PowerShell 5.0 or later installed and enabled.
+        
+        We tried both and both failed.
+        )" : "Ahk2Exe.zip went missing before it could be extracted.",, "Iconx"
+    } else {
+        inst.AddCompiler(tempDir '\Compiler')
+        inst.Apply()        
+    }
     
     ; Working dir may have been changed
-    DirDelete tempDir '\Compiler', true
-    DirDelete tempDir
+    try FileDelete tempDir '\Ahk2Exe.zip'
+    try DirDelete tempDir '\Compiler', true
+    try DirDelete tempDir
     
-    ShellRun finalPath
+    if FileExist(finalPath)
+        ShellRun finalPath
 }
