@@ -87,8 +87,21 @@ class EditorSelectionGui extends AutoHotkeyUxGui {
     CmdChanged(ctrl:=unset, *) {
         if IsSet(ctrl) && n := this['Eds'].GetNext()
             this['Eds'].Modify(n, '-Select')
+
         cmd := this['Cmd'].Value
+
+        if cmd != "" && SubStr(cmd, 1, 1) != '"' {
+            if endPos := FindUnquotedExecutableEnd(cmd) {
+                exe := SubStr(cmd, 1, endPos)
+
+                if InStr(exe, " ") || InStr(exe, "`t") {
+                    cmd := '"' exe '"' SubStr(cmd, endPos + 1)
+                }
+            }
+        }
+
         this['OK'].Enabled := cmd != "" && FindExecutable(CommandLineToArgs(cmd)[1]) != ""
+        return cmd
     }
     
     SelectEditorByCmd(cmd) {
@@ -128,8 +141,13 @@ class EditorSelectionGui extends AutoHotkeyUxGui {
     }
     
     Confirm(*) {
+        cmd := this.CmdChanged()
+
+        if !this['OK'].Enabled
+            return
+
         this.Hide()
-        this.OnConfirm(this['Cmd'].Value)
+        this.OnConfirm(cmd)
     }
 }
 
@@ -204,6 +222,22 @@ GetEditorApps() {
     }
     addAppExe "notepad.exe", "explicit"
     return apps
+}
+
+
+FindUnquotedExecutableEnd(cmd) {
+    Loop StrLen(cmd) + 1 {
+        char := SubStr(cmd, A_Index, 1)
+
+        if char = " " || char = "`t" || char = "" {
+            candidate := SubStr(cmd, 1, A_Index - 1)
+
+            if candidate != "" && FindExecutable(candidate) != ""
+                return A_Index - 1
+        }
+    }
+
+    return 0
 }
 
 ; Return the path of an executable file, if given something that could be executed
