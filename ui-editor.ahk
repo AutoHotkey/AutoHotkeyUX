@@ -88,7 +88,7 @@ class EditorSelectionGui extends AutoHotkeyUxGui {
         if IsSet(ctrl) && n := this['Eds'].GetNext()
             this['Eds'].Modify(n, '-Select')
         cmd := this['Cmd'].Value
-        this['OK'].Enabled := cmd != "" && FindExecutable(CommandLineToArgs(cmd)[1]) != ""
+        this['OK'].Enabled := cmd != "" && EvaluateCommandTemplate(cmd)
     }
     
     SelectEditorByCmd(cmd) {
@@ -101,11 +101,10 @@ class EditorSelectionGui extends AutoHotkeyUxGui {
             }
         }
         ; App not in the list, so add it.
-        args := CommandLineToArgs(cmd)
+        app := EvaluateCommandTemplate(cmd)
         try {
-            exe := GetExeInfo(FindExecutable(args.RemoveAt(1)))
-            app := {cmd: cmd, exe: exe.Path, name: exe.Description}
-            if SubStr(app.name, 1, 10) = "AutoHotkey" && (ahk := ahkArg(args)) {
+            app.name := GetExeInfo(app.exe).Description
+            if SubStr(app.name, 1, 10) = "AutoHotkey" && (ahk := ahkArg(app.cmd)) {
                 ; The app itself appears to be a script, so show the script name.
                 app.name := ahk
             }
@@ -117,7 +116,8 @@ class EditorSelectionGui extends AutoHotkeyUxGui {
             this['Eds'].Add('Focus Select Icon' icon, app.name)
         }
         
-        ahkArg(args) {
+        ahkArg(cmd) {
+            (args := CommandLineToArgs(cmd)).RemoveAt(1)
             for arg in args {
                 if SubStr(arg, 1, 1) = '/'
                     continue
@@ -206,23 +206,22 @@ GetEditorApps() {
     return apps
 }
 
-; Return the path of an executable file, if given something that could be executed
-; in a shell verb (excluding args).  Although shell verb commands require an exe,
-; they do also look in \App Paths\, like ShellExecute, unlike CreateProcess.
-FindExecutable(name) {
-    if SubStr(name, -4) != ".exe"  ; For odd cases like 'notepad "%1"'
-        name .= ".exe"
-    if FileExist(name)
-        return name
-    if InStr(name, "\") || InStr(name, ":")
-        return ""
-    buf := Buffer(260*2)
-    if DllCall("shell32\FindExecutable", "str", name, "ptr", 0, "ptr", buf, "uint") > 32 ; "Returns a value greater than 32 if successful"
-        return StrGet(buf)
-    static AppPaths := '\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\'
-    path := RegRead('HKCU' AppPaths name,, '') || RegRead('HKLM' AppPaths name,, '')
-    ; The system permits quotes, and some applications are registered that way.
-    return StrReplace(path, '"')
+; Given a *command template* from AssocQueryString, get the full path and parameters.
+; This handles properly quoted command lines, plus various unusual cases:
+;   - "C:\Program Files\A\B.exe" "%1"
+;   - C:\Program Files\A\B.exe "%1"
+;   - C:\Program Files\A\B "%1"
+;   - xyz "%1"
+; It also properly handles finding files such as xyz according to the same rules
+; as ShellExecute (by actually using the same function to do it, not guesswork).
+EvaluateCommandTemplate(ct) {
+    ; "This function is used by ShellExecute when handling file associations from HKEY_CLASSES_ROOT."
+    if DllCall('shell32\SHEvaluateSystemCommandTemplate', 'str', ct, 'ptr*', &pa:=0, 'ptr*', &pc:=0, 'ptr', 0, 'int') < 0
+        return false
+    try
+        return {exe: StrGet(pa), cmd: StrGet(pc)}
+    finally
+        DllCall('ole32\CoTaskMemFree', 'ptr', pa), DllCall('ole32\CoTaskMemFree', 'ptr', pc)
 }
 
 AssocQueryString(flags, strtype, assoc) {
