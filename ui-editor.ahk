@@ -50,12 +50,12 @@ class EditorSelectionGui extends AutoHotkeyUxGui {
             Run 'https://www.autohotkey.com/docs/v2/misc/Editors.htm'
     }
     
-    Browse(*) {
+    Browse(ctrl?, *) {
         app := this.FileSelect(3,,, "Apps (*.exe; *.ahk)")
         if app = ""
             return
         this['Cmd'].Value := this.GetAppCmd(app)
-        this.CmdChanged()
+        this.CmdChanged(ctrl?)
     }
     
     GetAppCmd(app) {
